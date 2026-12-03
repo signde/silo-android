@@ -20,7 +20,7 @@ Felo is an unofficial fork of the [Silo Android TV client](https://github.com/Si
 
 For compatible Profile 7 playback, Felo requests the original stream from Silo Server. It sends the base and enhancement layers to the Cube’s native FEL decoder through the module’s shared interface. The playback changes also handle TrueHD and DTS-HD audio buffers and let refresh-rate switching finish before opening the audio output.
 
-On Cube 3 we checked the red FEL diagnostic after a seek and direct-played the Colored Oils sample. Audio tests covered TrueHD at 48 and 96 kHz, Dolby Digital Plus, Dolby Digital Plus with Atmos, and DTS-HD Master Audio. A Hisense soundbar confirmed Atmos on the DD+ sample.
+On Cube 3 we checked the red FEL diagnostic after a seek and direct-played the Colored Oils sample. Audio tests covered TrueHD at 48 and 96 kHz, Dolby Digital Plus, Dolby Digital Plus with Atmos, and DTS-HD Master Audio.
 
 **Experimental. Use at your own risk. If it breaks, you get to keep both pieces.**
 
