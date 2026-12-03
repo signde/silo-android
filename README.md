@@ -28,4 +28,4 @@ On Cube 3 we checked the red FEL diagnostic after a seek and direct-played the C
 
 The Silo team maintains the [original client](https://github.com/Silo-Server/silo-android). The Cube playback code comes from [Wholphin FEL](https://github.com/signde/Wholphin), djnice’s VLC FEL work, and signde’s Gazelle port. For licensing and source details, see the [license](LICENSE), [platform exception](PLATFORM-EXCEPTION.md), and [third-party notices](THIRD_PARTY_NOTICES.md).
 
-Build the TV APK with JDK 21 and `./gradlew :androidTvApp:assembleRelease -PsiloVersionName=0.1.0 -PsiloVersionCode=1 -PsiloBuildNumber=1`. The Cube’s native libraries are bundled. To rebuild them, see [the native build script](scripts/build-firetv-fel.sh).
+Build the TV APK with JDK 21 and `./gradlew :androidTvApp:assembleRelease -PsiloVersionName=0.1.0 -PsiloVersionCode=2 -PsiloBuildNumber=2`. The Cube’s native libraries are bundled. To rebuild them, see [the native build script](scripts/build-firetv-fel.sh).
