@@ -1,5 +1,6 @@
 package org.siloserver.silo.common.player
 
+import org.siloserver.silo.common.player.video.FireTvFel
 import android.app.UiModeManager
 import android.content.Context
 import android.content.res.Configuration
@@ -449,6 +450,7 @@ class PlaybackCapabilityDetector(
          * the same evidence. Tests inject a value to bypass the probe.
          */
         hardwareHevcHdr10Decoder: Boolean? = null,
+        sourceDolbyVisionProfile: Int? = null,
     ): ClientPlaybackContext {
         val caps = capabilities ?: detect(ffmpegAvailable, dolbyVision)
         // Resolved after capability selection: the probe is static for the
@@ -465,6 +467,12 @@ class PlaybackCapabilityDetector(
         val libassRendering = libassBridge.isRenderingSupported
         val libassEmbeddedFonts = libassBridge.isEmbeddedFontsSupported
         val libassDirectFidelity = libassRendering && libassEmbeddedFonts
+        // Silo v3 excludes dual-layer P7 from its ordinary original-file route.
+        // Claim local presentation only for this file and this HDMI output.
+        val nativeProfile7 = sourceDolbyVisionProfile == 7 &&
+            7 in caps.hdrDetails?.dolbyVisionProfiles.orEmpty() &&
+            DolbyVisionPolicy.resolution(7, dolbyVision) == DolbyVisionPolicy.Resolution.DolbyVision &&
+            FireTvFel.available()
         val clientVideoTransformations = advertisedClientDolbyVisionTransformations(
             hdrDetails = caps.hdrDetails,
             nativeRpuConverterAvailable = NativeDolbyVisionRpuConverter.isAvailable,
@@ -472,6 +480,7 @@ class PlaybackCapabilityDetector(
             displayConfirmsDolbyVision = displayConfirmsDolbyVision(lastDisplayProbe),
             hardwareHevcHdr10Decoder = hevcHdr10Decoder && hasHardwareHevcMain10Decoder(caps),
             hdr10TransformRouteEnabled = clientDv7ToHdr10RouteEnabled(formFactor),
+            nativeProfile7 = nativeProfile7,
             quarantined = transformQuarantine.quarantined(),
         )
         return ClientPlaybackContext(
@@ -563,6 +572,7 @@ class PlaybackCapabilityDetector(
                     // selection. A bounded typed failure-recovery replan is
                     // emitted if the untouched file cannot honor the mapping.
                     validatedClaims = buildList {
+                        if (nativeProfile7) add("client_managed_dynamic_range_v1")
                         add(CLIENT_SELECTED_AUDIO_TRACK_V1_CLAIM)
                         // Profile 8 base-layer fallback: the renderer routes a
                         // single-layer DV stream to an ordinary HEVC decoder
@@ -845,7 +855,9 @@ internal fun advertisedClientDolbyVisionTransformations(
     hardwareHevcHdr10Decoder: Boolean = false,
     hdr10TransformRouteEnabled: Boolean = false,
     quarantined: Set<String> = emptySet(),
+    nativeProfile7: Boolean = false,
 ): List<PlaybackTransformationV3> = buildList {
+    if (nativeProfile7) return@buildList
     if (
         CLIENT_DV7_TO_DV81 !in quarantined &&
         8 in hdrDetails?.dolbyVisionProfiles.orEmpty() &&

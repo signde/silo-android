@@ -1,5 +1,6 @@
 package org.siloserver.silo.common.player
 
+import org.siloserver.silo.common.player.video.FireTvFel
 import android.content.Context
 import android.os.Build
 import androidx.media3.common.MimeTypes
@@ -87,7 +88,7 @@ object TrackSelectionPresets {
         )
 
         val builder = base.toDefaultBuilder(context)
-            .setTunnelingEnabled(tunnelingEnabled)
+            .setTunnelingEnabled(tunnelingEnabled && !FireTvFel.available())
             .setAudioOffloadPreferences(
                 TrackSelectionParameters.AudioOffloadPreferences.Builder()
                     .setAudioOffloadMode(

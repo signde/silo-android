@@ -142,7 +142,7 @@
     <!-- Android phone and TV: help text under the App language setting (phone Settings → Interface, TV Settings → General). -->
     <string name="android_settings_appLanguageFooter">The language of Silo’s menus and buttons for this profile, on every device. Audio, subtitle and metadata languages are separate settings.</string>
     <!-- The app's name, shown on both phone and TV. Brand name, normally not translated. -->
-    <string name="app_name">Silo</string>
+    <string name="app_name">Felo</string>
     <!-- Android TV: audiobook player description panel; row that closes the panel. -->
     <string name="audiobook_about_close">Close</string>
     <!-- Android phone and TV: audiobook player; heading of the book description (phone, below the controls), and title of the TV description panel and its row in the TV More panel. -->

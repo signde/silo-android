@@ -1,5 +1,6 @@
 package org.siloserver.silo.common.player
 
+import org.siloserver.silo.common.player.video.FireTvFel
 import android.media.MediaCodecInfo.CodecProfileLevel
 import android.media.MediaCodecList
 import android.media.MediaFormat
@@ -165,7 +166,13 @@ object MediaCodecCapabilitiesProbe {
 
         // DV P7 strictly requires multi-instance HEVC. Strip the "7" claim if
         // the only DV decoder reported it without enough concurrent instances.
-        val dvP7Supported = dvP7DecoderMultiInstance && hevcMultiInstance
+        val nativeFel = 8 in dv && FireTvFel.available()
+        if (nativeFel) {
+            dv += 7
+            // The Cube module is validated for UHD film rates up to DV level 7.
+            dvMaxLevels[7] = 7
+        }
+        val dvP7Supported = nativeFel || (dvP7DecoderMultiInstance && hevcMultiInstance)
         val dvProfiles = if (dvP7Supported || !dv.contains(7)) dv.toList()
         else dv.filterNot { it == 7 }
         // The server requires bounds for every advertised profile once any
@@ -241,6 +248,9 @@ object MediaCodecCapabilitiesProbe {
             profileName(codec, profileLevel.profile)?.let(profiles::add)
             profileBitDepth(codec, profileLevel.profile)?.let(bitDepths::add)
             normalizedLevel(codec, profileLevel.level)?.let(levels::add)
+        }
+        if (codec == "dolby_vision" && "profile 8" in profiles && FireTvFel.available()) {
+            profiles += "profile 7"
         }
         val video = caps.videoCapabilities
         val limits = video?.let(::conservativeVideoLimits)

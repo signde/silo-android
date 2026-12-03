@@ -2225,6 +2225,18 @@ fun TvPlayerScreen(
         val method = state.playMethod ?: return@LaunchedEffect
         val plan = state.playbackPlan
         val delivery = plan?.delivery ?: state.delivery
+        if (android.os.Build.MODEL == "AFTGAZL" && viewModel.matchContentFrameRate.value &&
+            method == org.siloserver.silo.model.playback.PlayMethod.DIRECT
+        ) {
+            val version = state.fileVersions.firstOrNull { it.fileId == (state.selectedFileId ?: state.mediaFileId) }
+            val track = version?.videoTracks?.firstOrNull()
+            val fps = state.effectiveFrameRate ?: track?.frameRate?.toFloat() ?: 0f
+            val width = track?.width ?: 0
+            val height = track?.height ?: 0
+            if (fps.isFinite() && fps > 0f && width > 0 && height > 0) {
+                hdrDisplayController.settleCubeModeBeforePlayback(width, height, fps)
+            }
+        }
         val mediaSpec = VideoPlayerMediaSpec(
             contentId = state.contentId,
             mountToken = state.transportMountNonce,

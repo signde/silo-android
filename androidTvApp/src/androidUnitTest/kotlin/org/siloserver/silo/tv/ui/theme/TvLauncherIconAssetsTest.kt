@@ -10,7 +10,7 @@ import kotlin.test.assertTrue
 class TvLauncherIconAssetsTest {
 
     @Test
-    fun adaptiveForegroundUsesMarkOnlySafeZoneInsteadOfBakedSquareTile() {
+    fun adaptiveFelArtworkFitsInsideCircularSafeZone() {
         val foreground = ImageIO.read(
             File("src/androidMain/res/mipmap-xxxhdpi/ic_launcher_foreground.png"),
         )
@@ -29,25 +29,15 @@ class TvLauncherIconAssetsTest {
         assertEquals(0, foreground.alphaAt(foreground.width / 2, foreground.height - 1), "Bottom edge should be transparent.")
         assertEquals(0, foreground.alphaAt(0, foreground.height / 2), "Left edge should be transparent.")
         assertEquals(0, foreground.alphaAt(foreground.width - 1, foreground.height / 2), "Right edge should be transparent.")
-        assertEquals(
-            0,
-            foreground.alphaAt(foreground.width / 2, foreground.height / 2),
-            "The adaptive foreground should be mark-only, not a centered opaque square tile.",
-        )
-
         val bounds = foreground.opaqueBounds()
-        assertTrue(
-            bounds.minX in 170..185 && bounds.maxX in 245..265,
-            "Opaque mark should stay centered horizontally inside the adaptive safe zone: $bounds",
-        )
-        assertTrue(
-            bounds.minY in 80..100 && bounds.maxY in 330..355,
-            "Opaque mark should stay vertically inset inside the adaptive safe zone: $bounds",
-        )
-        assertTrue(
-            bounds.width in 70..100 && bounds.height in 240..275,
-            "Adaptive foreground should contain a tall Silo mark, not a full tile: $bounds",
-        )
+        val center = foreground.width / 2.0
+        val safeRadius = foreground.width * 33.0 / 108
+        for (x in listOf(bounds.minX, bounds.maxX)) {
+            for (y in listOf(bounds.minY, bounds.maxY)) {
+                assertTrue(Math.hypot(x - center, y - center) <= safeRadius, "Mask clips the FEL lockup: $bounds")
+            }
+        }
+        assertTrue(bounds.height > bounds.width, "The square icon uses the layered F above the smile.")
     }
 
     @Test
@@ -71,37 +61,19 @@ class TvLauncherIconAssetsTest {
     }
 
     @Test
-    fun legacyTvLauncherIconContainsCenteredColorSiloMark() {
+    fun legacyTvIconHasOrangeSmileBelowFelLettering() {
         val icon = ImageIO.read(File("src/androidMain/res/mipmap-xxxhdpi/ic_launcher.png"))
-        val accentPixels = buildList {
+        val lettering = mutableListOf<Pair<Int, Int>>()
+        val arrow = mutableListOf<Pair<Int, Int>>()
+        for (x in 0 until icon.width) {
             for (y in 0 until icon.height) {
-                for (x in 0 until icon.width) {
-                    val rgb = icon.getRGB(x, y)
-                    if (rgb.red() > 180 && rgb.red() > rgb.blue() * 1.15 && rgb.green() < 180) {
-                        add(x to y)
-                    }
-                }
-            }
-        }
-
-        assertTrue(accentPixels.size > icon.width * icon.height / 100)
-        val averageX = accentPixels.sumOf { it.first }.toDouble() / accentPixels.size
-        assertTrue(
-            averageX in icon.width * 0.42..icon.width * 0.58,
-            "Brand accent must remain centered: $averageX",
-        )
-
-        var nearWhitePixels = 0
-        for (y in 0 until icon.height) {
-            for (x in 0 until icon.width) {
                 val rgb = icon.getRGB(x, y)
-                if (rgb.red() > 230 && rgb.green() > 230 && rgb.blue() > 230) nearWhitePixels++
+                if (rgb.red() > 240 && rgb.green() > 230 && rgb.blue() > 205) lettering.add(x to y)
+                if (rgb.red() > 200 && rgb.green() in 80..180 && rgb.blue() < 60) arrow.add(x to y)
             }
         }
-        assertTrue(
-            nearWhitePixels < icon.width * icon.height / 50,
-            "Square launcher icon must not bake in the white banner wordmark: $nearWhitePixels pixels",
-        )
+        assertTrue(lettering.size > 500 && arrow.size > 100)
+        assertTrue(arrow.pixelBounds().minY > lettering.pixelBounds().maxY)
     }
 
     @Test
@@ -115,13 +87,13 @@ class TvLauncherIconAssetsTest {
             for (y in 0 until banner.height) {
                 for (x in 0 until banner.width) {
                     val rgb = banner.getRGB(x, y)
-                    if (rgb.red() > 230 && rgb.green() > 230 && rgb.blue() > 230) {
+                    if (rgb.red() > 230 && rgb.green() > 230 && rgb.blue() > 205) {
                         add(x to y)
                     }
                 }
             }
         }
-        assertTrue(wordmarkPixels.size > 500, "TV banner must retain the white Silo wordmark.")
+        assertTrue(wordmarkPixels.size > 500, "TV banner must retain the cream Felo wordmark.")
         val wordmarkBounds = wordmarkPixels.pixelBounds()
         assertTrue(
             wordmarkBounds.minX >= 70 && wordmarkBounds.maxX <= 249,
@@ -151,7 +123,7 @@ class TvLauncherIconAssetsTest {
             }
         }
 
-        assertTrue(accentPixels.size > 100, "TV banner must retain the colorful Silo mark.")
+        assertTrue(accentPixels.size > 100, "TV banner must retain the orange smile.")
         val minX = accentPixels.minOf { it.first }
         val maxX = accentPixels.maxOf { it.first }
         assertTrue(minX >= 70 && maxX <= 250, "Color mark must fit inside Fire TV's centered square crop.")

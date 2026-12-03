@@ -196,6 +196,7 @@ class TvVideoPlaybackStarter(
                 ?: capabilityDetector.detect(dolbyVision = dolbyVision, forceHdrPassthrough = forceHdrPassthrough)
             val playbackContext = request.recoveryStartParams?.clientPlaybackContext
                 ?: capabilityDetector.detectPlaybackContext(
+                    sourceDolbyVisionProfile = version.videoTracks?.firstOrNull()?.dolbyVisionProfile,
                     formFactor = "tv",
                     appVersion = BuildConfig.VERSION_NAME,
                     dolbyVision = dolbyVision,

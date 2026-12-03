@@ -183,6 +183,10 @@ internal class SiloMediaCodecVideoRenderer(
         newFormat: Format,
         isAdaptiveFormatChange: Boolean,
     ): DecoderReuseEvaluation {
+        if (FireTvFel.handles(oldFormat) != FireTvFel.handles(newFormat)) {
+            return DecoderReuseEvaluation(codecInfo.name, oldFormat, newFormat,
+                DecoderReuseEvaluation.REUSE_RESULT_NO, DecoderReuseEvaluation.DISCARD_REASON_APP_OVERRIDE)
+        }
         if (shouldVetoCodecReuseForDolbyVisionBaseLayerRoute(
                 codecMimeType = codecInfo.codecMimeType,
                 codecHardwareAccelerated = codecInfo.hardwareAccelerated,
@@ -216,6 +220,10 @@ internal class SiloMediaCodecVideoRenderer(
         format: Format,
         requiresSecureDecoder: Boolean,
     ): List<MediaCodecInfo> {
+        if (!requiresSecureDecoder && FireTvFel.handles(format)) {
+            return mediaCodecSelector.getDecoderInfos(MimeTypes.VIDEO_DOLBY_VISION, false, false)
+                .filter { it.hardwareAccelerated }
+        }
         if (baseLayerRouteActive && isDolbyVisionProfile8(format)) {
             val alternatives = MediaCodecUtil.getAlternativeDecoderInfos(
                 mediaCodecSelector,

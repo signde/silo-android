@@ -101,6 +101,23 @@ class HdrDisplayController {
         )
     }
 
+    /** On Gazelle a display switch tears down the HDMI AudioTrack. Let it complete
+     * before opening the player's passthrough output. No wait for a matching mode. */
+    @MainThread
+    suspend fun settleCubeModeBeforePlayback(width: Int, height: Int, fps: Float) {
+        val w = window ?: return
+        val display = defaultDisplay(w) ?: return
+        val previous = display.mode.modeId
+        applyForMedia(width, height, fps)
+        val target = w.attributes.preferredDisplayModeId
+        if (target == 0 || target == previous) return
+        kotlinx.coroutines.withTimeoutOrNull(3500) {
+            while (display.mode.modeId != target) kotlinx.coroutines.delay(100)
+        }
+        // Fire OS reports the new video mode before restoring the HDMI audio route.
+        kotlinx.coroutines.delay(1500)
+    }
+
     @MainThread
     fun restore() {
         val w = window ?: return

@@ -33,3 +33,11 @@ The phone and TV apps bundle [Inter](https://github.com/rsms/inter) (`res/font/i
 ## Gradle Wrapper
 
 The Gradle wrapper scripts retain their upstream Apache-2.0 license.
+
+## Fire TV Cube playback in the TV fork
+
+The Cube audio handling and Profile 7 codec integration are adapted from
+[signde/Wholphin](https://github.com/signde/Wholphin). The native FEL player
+uses djnice’s VLC FEL work and signde’s Gazelle port. Its source and license
+are in `native/firetv-fel/dvfelplay`. The native build also uses quietvoid’s
+libdovi 3.3.2 under the MIT license in `native/firetv-fel/LIBDOVI-LICENSE`.

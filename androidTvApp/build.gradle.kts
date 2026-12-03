@@ -176,13 +176,7 @@ android {
     namespace = "org.siloserver.silo.tv"
     compileSdk = 36
     defaultConfig {
-        // Shares one Play listing with the phone app, so both must use the
-        // same applicationId. Play routes phone vs TV builds by manifest
-        // feature filtering (this app requires android.software.leanback; the
-        // phone app requires android.hardware.touchscreen). The `namespace`
-        // above stays distinct so the generated R/BuildConfig classes don't
-        // collide with the phone module.
-        applicationId = "org.siloserver.silo"
+        applicationId = "net.signde.felo"
         minSdk = 24
         targetSdk = 36
         // Two artifacts under one listing need distinct versionCodes: phone =
