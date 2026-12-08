@@ -16,7 +16,8 @@ import java.nio.ByteBuffer
 @UnstableApi
 internal object FireTvFel {
     private val loaded by lazy {
-        Build.MODEL == "AFTGAZL" && runCatching { System.loadLibrary("silofel") }.isSuccess
+        val supportedDevice = Build.MODEL == "AFTGAZL" || Build.DEVICE == "jarvis2"
+        supportedDevice && runCatching { System.loadLibrary("silofel") }.isSuccess
     }
 
     fun available() = loaded && nativeAvailable()
