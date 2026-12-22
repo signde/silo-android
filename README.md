@@ -25,6 +25,14 @@ Felo is an unofficial fork of [Silo Android TV v1.2.0-beta.34](https://github.co
 
 If the onn transcodes a high-bitrate FEL file on Auto, try **Settings → Playback → Resolution → 4K** and **Maximum Bitrate → No limit**. This kept *Colored Oils* in Direct Play on our wired connection. The in-player **4K High** option caps the stream at 40 Mbps.
 
+## Updating Felo
+
+If you’re on v0.3.0 or earlier, sideload the first release with the updater over your existing installation. You can keep your accounts and settings.
+
+Felo checks [this fork’s GitHub releases](https://github.com/signde/silo-android/releases) when the app opens, at most once every 12 hours. It includes prereleases. Open **Settings → Support & About → Updates** to turn off automatic checks or select **Check for updates** at any time.
+
+When an update is available, review the release notes and choose **Download & update**. The first time, Android may ask you to allow Felo to install apps. Grant permission, return to Felo and select **Download & update** again. Felo verifies the APK before Android asks you to confirm installation.
+
 ## Optional playback settings
 
 - **Direct HD Audio Passthrough** is off by default. Under **Settings → Playback → Advanced**, turn it on to have Felo pack TrueHD and supported DTS tracks for HDMI. Try it if TrueHD cuts out at seamless branching points. Your receiver or soundbar must support the format. Leave it off to use the platform audio path.
@@ -52,4 +60,12 @@ On Cube 3 with Direct HD Audio Passthrough enabled, *M3GAN 2.0 Unrated* played t
 
 The Silo team maintains the [original client](https://github.com/Silo-Server/silo-android). The Cube playback code comes from [Wholphin FEL](https://github.com/signde/Wholphin), djnice’s VLC FEL work, and signde’s Gazelle port. The onn integration uses [kushmint’s player changes](https://github.com/kushmint/ONN4k-FEL-Players). For licensing and source details, see the [license](LICENSE), [platform exception](PLATFORM-EXCEPTION.md), and [third-party notices](THIRD_PARTY_NOTICES.md).
 
-Build the TV APK with JDK 21 and `./gradlew :androidTvApp:assembleRelease -PsiloVersionName=0.3.0 -PsiloVersionCode=4 -PsiloBuildNumber=4`. The native playback libraries are bundled. To rebuild them, see [the native build script](scripts/build-firetv-fel.sh).
+## Building Felo
+
+Use JDK 21 and run `./gradlew :androidTvApp:assembleRelease` from a full Git checkout with the fork’s release tags. The native playback libraries are bundled. To rebuild them, see [the native build script](scripts/build-firetv-fel.sh).
+
+Starting with the next release after v0.3.0, Felo uses the upstream Silo version followed by `-fel.N`. For example, the first release on this base is `v1.2.0-beta.34-fel.1`. Tag the release commit with `v` followed by the APK version name. The next release on the same base gets `-fel.2`. Rebuilding a clean tagged commit keeps its version.
+
+For GitHub updates, publish the signed TV APK as `Felo-<tag>-<abi>.apk`, for example `Felo-v1.2.0-beta.34-fel.1-armeabi-v7a.apk`. Felo checks GitHub’s SHA-256 digest, the package name, the signing certificate, the version name and the Android version code. Debug builds skip the updater.
+
+When updating Silo, set `feloBase` in [the TV build](androidTvApp/build.gradle.kts) to the new upstream version without the leading `v`. The suffix starts over at `-fel.1` and Android’s version code continues increasing.

@@ -9,6 +9,7 @@ import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import android.view.KeyEvent
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.core.view.WindowCompat
@@ -282,6 +283,22 @@ class MainTvActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        if (!BuildConfig.DEBUG) lifecycleScope.launch {
+            try {
+                val update = (application as SiloTvApplication).updater.onForeground()
+                if (update != null && lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+                    Toast.makeText(
+                        this@MainTvActivity,
+                        getString(R.string.felo_update_found, update.name),
+                        Toast.LENGTH_LONG,
+                    ).show()
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // An offline check must never interrupt playback or sign-in.
+            }
+        }
         DiagnosticsLifecycleLogger.state("foreground")
         get<ProfileAwayTracker>(ProfileAwayTracker::class.java).onForeground()
         val refresher = get<ServerDrivenConfigRefresher>(ServerDrivenConfigRefresher::class.java)

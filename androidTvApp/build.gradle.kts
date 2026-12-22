@@ -21,12 +21,32 @@ val siloLocaleFilters = Properties()
 // See androidApp's build.gradle.kts for the channel rationale.
 val siloReleaseChannels = listOf("release", "sideload", "dev")
 
+// Pin the Silo release we ported. The fork does not mirror upstream's tags.
+val feloBase = "1.2.0-beta.34"
+fun feloGit(vararg args: String): String =
+    providers.exec {
+        workingDir(rootProject.projectDir)
+        commandLine("git", *args)
+    }.standardOutput.asText.get().trim()
+
+// Count releases, not builds. Rebuilding a clean tagged checkout must keep
+// its version, while edits on top of that same tag start the next revision.
+val feloTags = feloGit("tag", "--merged", "HEAD", "--list", "v*-fel.*")
+    .lines().filter { it.matches(Regex("""v\d+\.\d+\.\d+(?:-beta\.\d+)?-fel\.[1-9]\d*""")) }
+val feloPrefix = "v$feloBase-fel."
+val lastRevision = feloTags.filter { it.startsWith(feloPrefix) }
+    .maxOfOrNull { it.removePrefix(feloPrefix).toInt() } ?: 0
+val rebuildingTag = lastRevision > 0 &&
+    feloGit("describe", "--tags", "--always", "--dirty", "--match", "$feloPrefix*") == "$feloPrefix$lastRevision"
+val nextBuild = if (rebuildingTag) 0 else 1
+val feloVersionName = "$feloBase-fel.${lastRevision + nextBuild}"
+// Felo v0.3.0 was build 4 (TV versionCode 9). Never reset this counter.
+val feloBuild = 4 + feloTags.size + nextBuild
+
 val siloVersionName = providers
     .gradleProperty("siloVersionName")
     .orElse(providers.environmentVariable("SILO_VERSION_NAME"))
-    // Release builds get the store version from scripts/release-version.py
-    // (release.yml). Local builds are 0.0.0 so they never pass for a release.
-    .orElse("0.0.0")
+    .orElse(feloVersionName)
 
 // The build number: one counter for the repository, never reset (see
 // scripts/release-version.py). It is folded into the versionCode by CI, but the
@@ -46,8 +66,7 @@ val siloBuildNumber = providers
         }
         build.toString()
     }
-    // Local/dev builds have no CI build number; 0 marks "not a release build".
-    .orElse("0")
+    .orElse(feloBuild.toString())
 
 // How the artifact reaches a user. See androidApp's build.gradle.kts.
 val siloReleaseChannel = providers
@@ -76,9 +95,7 @@ val siloVersionCode = providers
         }
         code
     }
-    // Release builds get the base code from scripts/release-version.py
-    // (release.yml); phone = base*2, TV = base*2+1. Local builds use base 1.
-    .orElse(1)
+    .orElse(feloBuild)
 
 // See androidApp/build.gradle.kts: APK ABI splits break the App Bundle build,
 // so disable them whenever a bundle task is invoked.

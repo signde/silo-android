@@ -1,6 +1,7 @@
 package org.siloserver.silo.tv
 
 import android.app.Application
+import org.siloserver.silo.tv.update.FeloUpdater
 import androidx.work.Configuration
 import androidx.work.WorkManager
 import coil3.ImageLoader
@@ -34,6 +35,8 @@ import org.siloserver.silo.common.images.buildSiloImageLoader
  * AppWorkerFactory recipe (see that file for the full history).
  */
 class SiloTvApplication : Application(), Configuration.Provider, SingletonImageLoader.Factory {
+    internal val updater by lazy { FeloUpdater(this) }
+
     override fun onCreate() {
         super.onCreate()
         DiagnosticsStartup.installCrashCapture(this)

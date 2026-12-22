@@ -55,6 +55,7 @@ import org.siloserver.silo.common.network.clientVersionLabel
 import org.siloserver.silo.common.ui.settings.SettingsAcknowledgements
 import org.siloserver.silo.common.ui.settings.TheatreGlassColors
 import org.siloserver.silo.tv.BuildConfig
+import org.siloserver.silo.tv.update.FeloUpdateSettings
 import org.siloserver.silo.tv.ui.components.TvDialogDefaults
 import org.siloserver.silo.tv.ui.components.tvDialogSurface
 import org.siloserver.silo.tv.ui.focus.TvControlState
@@ -273,6 +274,10 @@ internal fun TvDiagnosticsSettingsPane(
                     }
                 }
             }
+        }
+
+        if (!BuildConfig.DEBUG) {
+            item { FeloUpdateSettings() }
         }
 
         item {
