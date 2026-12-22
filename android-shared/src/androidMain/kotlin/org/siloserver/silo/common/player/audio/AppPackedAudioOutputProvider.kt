@@ -237,7 +237,14 @@ internal class AppPackedAudioOutputProvider(
         return config
     }
 
+    // Accessed on the playback thread. Media3 may retry playToEndOfStream
+    // but calls AudioOutput.stop only once, even after a short write.
+    private var trueHdOutput: AppPackedAudioOutput? = null
+
+    fun drainToEndOfStream(): Boolean = trueHdOutput?.drainToEndOfStream() ?: true
+
     override fun getAudioOutput(config: OutputConfig): AudioOutput {
+        trueHdOutput = null
         val kind = AppPackedStreams.kindOf(config.encoding) ?: return super.getAudioOutput(config)
         val source = synchronized(packedSources) {
             packedSources.firstOrNull { it.attributes.get() === config.audioAttributes }
@@ -274,7 +281,7 @@ internal class AppPackedAudioOutputProvider(
                 canOpen = { allows(kind) && openedOn == AppPackedFallback.generation },
                 onOpenFailed = { fallBackToDecoding(kind, openedOn) },
                 onUnpackable = { decodeFormat(source.format) },
-            )
+            ).also { if (kind == AppPackedStreams.Kind.TRUEHD) trueHdOutput = it }
         } catch (e: AudioOutputProvider.InitializationException) {
             // Opened up front (no session id to keep) and refused.
             fallBackToDecoding(kind, openedOn)
@@ -367,6 +374,7 @@ internal class AppPackedAudioOutput(
     private var innerHasData = false
     private var innerWrittenBytes = 0L
     private var stopped = false
+    private var drainStartedMs: Long? = null
     private var consecutiveDrops = 0
 
     /** When the player was asked to switch to local decoding. */
@@ -561,24 +569,42 @@ internal class AppPackedAudioOutput(
         innerHasData = false
         innerWrittenBytes = 0
         stopped = false
+        drainStartedMs = null
         consecutiveDrops = 0
         inner?.flush()
     }
 
-    override fun stop() {
-        // The last completed bursts the packer held back, best effort: the
-        // stream is ending, so a short tail is all that can be lost.
-        bursts.clear()
-        packer.drain(bursts)
-        if (bursts.size > 0 && !pending.hasRemaining() && canOpen()) {
-            stage(bursts)
-            runCatching { writePending(C.TIME_END_OF_SOURCE) }
+    fun drainToEndOfStream(): Boolean {
+        if (stopped || !canOpen() || fallbackRequestedAtMs != null) return true
+        // Let the sink finish any regular input it still owns first.
+        if (packedInput != null) return true
+        val now = clock.elapsedRealtime()
+        val started = drainStartedMs
+        if (started == null) {
+            drainStartedMs = now
+            bursts.clear()
+            packer.drain(bursts)
+            if (bursts.size > 0) stage(bursts)
+        } else if (pending.hasRemaining() && now - started >= FALLBACK_TIMEOUT_MS) {
+            Log.w(APP_PACKED_PASSTHROUGH_LOG_TAG, "TrueHD drain timed out with ${pending.remaining()} bytes left")
+            return true
         }
+        try {
+            writePending(C.TIME_END_OF_SOURCE)
+        } catch (error: AudioOutput.WriteException) {
+            Log.w(APP_PACKED_PASSTHROUGH_LOG_TAG, "Unable to finish the last TrueHD burst", error)
+            return true
+        }
+        return !pending.hasRemaining()
+    }
+
+    override fun stop() {
         stopped = true
         inner?.stop()
     }
 
     override fun release() {
+        stopped = true
         val track = inner
         if (track != null) {
             track.removeListener(logListener)
@@ -607,11 +633,9 @@ internal class AppPackedAudioOutput(
         inner?.let { it.bufferSizeInFrames * carrier.frameSize } ?: bufferSizeFor(carrier).toLong()
 
     /**
-     * Real time played. Once stopped and played out, the position steps past
-     * the end: the sink counts every frame it handed over, including the tail
-     * of a TrueHD stream too short to fill a last MAT frame, and would
-     * otherwise wait for that tail forever. It clamps the position to what it
-     * wrote, so overshooting is harmless.
+     * Once stopped and played out, advance past any shortfall from access
+     * units skipped before a TrueHD major sync. The sink counts those units
+     * too and clamps this position to the number of frames it submitted.
      */
     override fun getPositionUs(): Long {
         val position = inner?.positionUs ?: 0L

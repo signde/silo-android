@@ -61,6 +61,38 @@ class TrueHdMatPackerTest {
         }
     }
 
+    @Test
+    fun endOfStreamPadsTheLastFrameOnceAndKeepsItsMatCodes() {
+        val input = ReferenceVectors.read("truehd_48k.thd")
+        val reference = ReferenceVectors.read("truehd_48k.spdif")
+        for (units in listOf(1, 16, 24, 25)) {
+            var end = 0
+            repeat(units) { end += (input.be16(end) and 0x0fff) * 2 }
+            val packer = TrueHdMatPacker()
+            val out = BurstBuffer()
+            packer.packSample(input, 0, end, out)
+            packer.drain(out)
+            packer.drain(out)
+            val last = if (units > 24) TrueHdMatPacker.MAT_PKT_OFFSET else 0
+            assertEquals(last + TrueHdMatPacker.MAT_PKT_OFFSET, out.size)
+            for (range in listOf(0 until 44, 30716 until 30728, 61416 until 61440)) {
+                for (i in range) assertEquals(reference[last + i], out.bytes[last + i], "byte $i")
+            }
+            if (units == 1) assertEquals(0, out.bytes[2568].toInt())
+        }
+    }
+
+    @Test
+    fun seekDiscardsPartialMatInsteadOfDrainingIt() {
+        val input = ReferenceVectors.read("truehd_48k.thd")
+        val packer = TrueHdMatPacker()
+        val out = BurstBuffer()
+        packer.packSample(input, 0, (input.be16(0) and 0x0fff) * 2, out)
+        packer.reset()
+        packer.drain(out)
+        assertEquals(0, out.size)
+    }
+
     private fun assertMatchesFfmpeg(name: String, carrier: Iec61937Carrier) {
         val packer = TrueHdMatPacker()
         val out = BurstBuffer()

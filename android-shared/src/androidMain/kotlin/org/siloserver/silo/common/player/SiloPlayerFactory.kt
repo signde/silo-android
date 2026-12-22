@@ -3,6 +3,7 @@ package org.siloserver.silo.common.player
 import android.app.ActivityManager
 import android.content.Context
 import android.media.AudioManager
+import android.os.Build
 import android.os.Handler
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
@@ -47,8 +48,10 @@ import org.siloserver.silo.network.localroute.LocalRouteHeaders
 import org.siloserver.silo.network.localroute.LocalRoutes
 import org.siloserver.silo.common.player.audio.AppPackedAudioOutputProvider
 import org.siloserver.silo.common.player.audio.AppPackedPassthroughSwitch
+import org.siloserver.silo.common.player.audio.CubeAudioOutputProvider
 import org.siloserver.silo.common.player.audio.DelayAudioProcessor
 import org.siloserver.silo.common.player.audio.DirectPassthroughAudioOutputProvider
+import org.siloserver.silo.common.player.audio.HdmiReconnectAudioSink
 import org.siloserver.silo.common.player.audio.HdmiSinkDtsSupport
 import org.siloserver.silo.common.player.audio.PassthroughSuppressingAudioSink
 import org.siloserver.silo.common.player.subtitle.OffsetSubtitleParserFactory
@@ -60,6 +63,7 @@ import org.siloserver.silo.common.player.subtitle.StreamingWebvttExtractor
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
+import org.siloserver.silo.common.player.video.FelAdapterFactory
 import org.siloserver.silo.common.player.video.SiloMediaCodecVideoRenderer
 import org.siloserver.silo.libass.LibassBridge
 import org.siloserver.silo.model.playback.AudioPassthroughCapabilities
@@ -303,28 +307,26 @@ class SiloPlayerFactory(
         // across players because Koin gives us a single DelayAudioProcessor
         // instance; in practice SiloPlaybackService creates exactly
         // one ExoPlayer per process so there's no contention.
-        // Seek-safe direct passthrough output (#1132), behind the app-packed
-        // one: with app packing off (the default) every format reaches it
-        // unchanged.
-        val audioOutputProvider = DirectPassthroughAudioOutputProvider(context)
+        // Pack eligible lossless tracks once, before the platform path. The
+        // Cube still needs its small DTS-HD buffer and DD+ track reuse there.
+        val cube = isTv && Build.MODEL == "AFTGAZL"
+        val audioOutputProvider = DirectPassthroughAudioOutputProvider(context, cube)
+        val cubeOutput = if (cube) CubeAudioOutputProvider(audioOutputProvider) else null
+        val packedOutput = AppPackedAudioOutputProvider(
+            delegate = cubeOutput ?: audioOutputProvider,
+            allows = appPackedPassthrough::allowsPacking,
+            generateSessionId = {
+                (context.getSystemService(Context.AUDIO_SERVICE) as AudioManager).generateAudioSessionId()
+            },
+        )
         val defaultAudioSink = DefaultAudioSink.Builder(context)
-            .setAudioProcessorChain(
-                DefaultAudioSink.DefaultAudioProcessorChain(delayProcessor),
-            )
-            .setAudioOutputProvider(
-                AppPackedAudioOutputProvider(
-                    delegate = audioOutputProvider,
-                    allows = appPackedPassthrough::allowsPacking,
-                    generateSessionId = {
-                        (context.getSystemService(Context.AUDIO_SERVICE) as AudioManager).generateAudioSessionId()
-                    },
-                ),
-            )
+            .setAudioProcessorChain(DefaultAudioSink.DefaultAudioProcessorChain(delayProcessor))
+            .setAudioOutputProvider(packedOutput)
             .build()
-
         val audioSink: AudioSink = PassthroughSuppressingAudioSink(
-            defaultAudioSink,
+            if (cubeOutput != null) HdmiReconnectAudioSink(defaultAudioSink, context, cubeOutput) else defaultAudioSink,
             audioCapabilities = { audioOutputProvider.audioCapabilities },
+            drainPackedAudio = packedOutput::drainToEndOfStream,
             forceDecode = { format ->
                 val decodeWithFfmpeg = preferFfmpegAudio &&
                     HdmiSinkDtsSupport.shouldDecodeWithFfmpeg(context, format.sampleMimeType)
@@ -369,7 +371,7 @@ class SiloPlayerFactory(
                     ?: return
                 out[platformRenderer] = SiloMediaCodecVideoRenderer(
                     context = context,
-                    codecAdapterFactory = codecAdapterFactory,
+                    codecAdapterFactory = FelAdapterFactory(codecAdapterFactory),
                     mediaCodecSelector = mediaCodecSelector,
                     allowedJoiningTimeMs = allowedVideoJoiningTimeMs,
                     enableDecoderFallback = enableDecoderFallback,

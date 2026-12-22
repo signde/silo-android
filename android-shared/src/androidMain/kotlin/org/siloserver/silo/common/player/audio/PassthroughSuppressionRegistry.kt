@@ -88,8 +88,13 @@ object PassthroughSuppressionRegistry : PassthroughSuppressionScope {
 class PassthroughSuppressingAudioSink(
     private val delegate: AudioSink,
     private val audioCapabilities: (() -> AudioCapabilities?)? = null,
+    private val drainPackedAudio: () -> Boolean = { true },
     private val forceDecode: (Format) -> Boolean = { false },
 ) : ForwardingAudioSink(delegate) {
+    override fun playToEndOfStream() {
+        if (drainPackedAudio()) super.playToEndOfStream()
+    }
+
     override fun getAudioCapabilities(): AudioCapabilities? =
         audioCapabilities?.invoke() ?: super.getAudioCapabilities()
 

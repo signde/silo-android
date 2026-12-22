@@ -50,9 +50,12 @@ internal fun interface NanoClock {
 @UnstableApi
 internal class DirectPassthroughAudioOutputProvider(
     context: Context,
+    cube: Boolean = false,
 ) : AudioOutputProvider {
     private val appContext = context.applicationContext ?: context
-    private val delegate = AudioTrackAudioOutputProvider.Builder(appContext).build()
+    private val delegate = AudioTrackAudioOutputProvider.Builder(appContext).apply {
+        if (cube) setAudioTrackBufferSizeProvider(CubeAudioTrackBufferSizeProvider())
+    }.build()
     private val listeners = CopyOnWriteArraySet<AudioOutputProvider.Listener>()
     private val delegateListener = AudioOutputProvider.Listener {
         fallbackToDefaultCapabilities = false

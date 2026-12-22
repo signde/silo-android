@@ -180,6 +180,20 @@ class PlaybackCapabilityDetectorDolbyVisionTest {
     }
 
     @Test
+    fun nativeProfile7KeepsBothLayersWhenBothConversionsWouldOtherwiseQualify() {
+        val transformations = advertisedClientDolbyVisionTransformations(
+            hdrDetails = HdrCapabilities(hdr10 = true, dolbyVisionProfiles = listOf(7, 8)),
+            nativeRpuConverterAvailable = true,
+            hardwareProfile8Decoder = true,
+            displayConfirmsDolbyVision = true,
+            hardwareHevcHdr10Decoder = true,
+            hdr10TransformRouteEnabled = true,
+            nativeProfile7 = true,
+        )
+        assertTrue(transformations.isEmpty())
+    }
+
+    @Test
     fun hdr10OutputAndPackagedConverterDoNotAdvertiseAnUnvalidatedClientTransformation() {
         val transformations = advertisedClientDolbyVisionTransformations(
             hdrDetails = HdrCapabilities(

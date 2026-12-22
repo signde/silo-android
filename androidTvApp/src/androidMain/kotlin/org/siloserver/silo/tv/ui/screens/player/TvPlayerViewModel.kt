@@ -2490,6 +2490,10 @@ class TvPlayerViewModel(
         return transportMountSequence
     }
 
+    private fun UiState.selectedDolbyVisionProfile(): Int? =
+        fileVersions.firstOrNull { it.fileId == (selectedFileId ?: mediaFileId) }
+            ?.videoTracks?.firstOrNull()?.dolbyVisionProfile
+
     private suspend fun subtitlePlaybackContext(state: UiState): TvSubtitlePlaybackContext {
         val dolbyVision = playerSettingsStore.dolbyVisionPolicySnapshot()
         val forceHdrPassthrough = playerSettingsStore.forceHdrPassthroughFlow.first()
@@ -2498,6 +2502,7 @@ class TvPlayerViewModel(
             state = state,
             capabilities = capabilities,
             clientPlaybackContext = capabilityDetector.detectPlaybackContext(
+                sourceDolbyVisionProfile = state.selectedDolbyVisionProfile(),
                 formFactor = "tv",
                 appVersion = BuildConfig.VERSION_NAME,
                 dolbyVision = dolbyVision,
@@ -3770,6 +3775,7 @@ class TvPlayerViewModel(
             val forceHdrPassthrough = playerSettingsStore.forceHdrPassthroughFlow.first()
             val capabilities = capabilityDetector.detect(dolbyVision = dolbyVision, forceHdrPassthrough = forceHdrPassthrough)
             val playbackContext = capabilityDetector.detectPlaybackContext(
+                sourceDolbyVisionProfile = state.selectedDolbyVisionProfile(),
                 formFactor = "tv",
                 appVersion = BuildConfig.VERSION_NAME,
                 dolbyVision = dolbyVision,
@@ -5055,6 +5061,7 @@ class TvPlayerViewModel(
             )
             refreshedCapabilities = capabilities
             refreshedContext = capabilityDetector.detectPlaybackContext(
+                sourceDolbyVisionProfile = before.selectedDolbyVisionProfile(),
                 formFactor = "tv",
                 appVersion = BuildConfig.VERSION_NAME,
                 dolbyVision = dolbyVision,
@@ -7211,7 +7218,7 @@ class TvPlayerViewModel(
         val adopted = shown.toBufferingQualityPlan(quality, adoptionId)
         Log.i(
             TAG,
-            "buffering_quality plan_adopted adoption_id=$adoptionId plan_id=${shown.planId} " +
+            "buffering_quality plan_adopted adoption_id=$adoptionId plan_id=${shown.planId} method=${state.playMethod} " +
                 "delivered_kbps=${adopted.deliveredKbps} quality=${adopted.quality} " +
                 "bandwidth_limit_kbps=${shown.bandwidthLimit?.kbps}",
         )

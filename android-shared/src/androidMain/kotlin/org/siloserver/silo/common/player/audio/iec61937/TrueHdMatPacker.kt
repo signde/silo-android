@@ -26,8 +26,8 @@ package org.siloserver.silo.common.player.audio.iec61937
  *
  * Each access unit is placed at its nominal position in the MAT frame, padding
  * by its input timing, so the receiver's buffer model holds. Like FFmpeg, at
- * most one completed MAT frame is emitted per access unit; [drain] emits any
- * left over at the end of a stream.
+ * most one completed MAT frame is emitted per access unit. [drain] also
+ * pads a final incomplete frame so the last access units reach the receiver.
  */
 class TrueHdMatPacker : Iec61937Packer {
     private val hdBuf = Array(HD_BUF_COUNT) { ByteArray(MAT_FRAME_SIZE) }
@@ -104,6 +104,19 @@ class TrueHdMatPacker : Iec61937Packer {
 
     override fun drain(out: BurstBuffer) {
         while (hdBufReadyCount > 0) writeReadyMat(out)
+        // A movie can end between MAT boundaries. Only at EOS, finish the
+        // last frame with silence and the remaining mandatory MAT codes.
+        // The pack loop can leave just a start code after an exact boundary.
+        if (hdBufFilled > MAT_START_CODE.size) {
+            val frame = hdBuf[hdBufIdx]
+            frame.fill(0, hdBufFilled)
+            for (code in MAT_CODES) {
+                if (code.pos >= hdBufFilled) code.bytes.copyInto(frame, code.pos)
+            }
+            enqueueMat()
+            writeReadyMat(out)
+        }
+        reset()
     }
 
     /** spdif_write_packet(), TrueHD branch: at most one completed MAT frame. */

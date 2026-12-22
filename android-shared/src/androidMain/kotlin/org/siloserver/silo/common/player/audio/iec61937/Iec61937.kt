@@ -208,7 +208,7 @@ interface Iec61937Packer {
      */
     val droppedFrameStuffing: Int get() = 0
 
-    /** Appends bursts that are complete but held back, at the end of a stream. */
+    /** Finishes the stream and appends any remaining bursts. Never called for a seek. */
     fun drain(out: BurstBuffer) = Unit
 
     fun reset()
