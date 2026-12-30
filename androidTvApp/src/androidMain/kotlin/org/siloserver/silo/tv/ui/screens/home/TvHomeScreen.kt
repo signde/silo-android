@@ -73,8 +73,6 @@ fun TvHomeScreen(
     ) -> Unit = { contentId, _, _, libraryId -> onItemClick(contentId, libraryId) },
     onPlayItem: (contentId: String, type: String?, resumePositionSeconds: Double?, libraryId: Int?) -> Unit =
         { _, _, _, _ -> },
-    onSeeAll: () -> Unit = {},
-    onOpenForYou: () -> Unit = {},
     /** Opens a row's full page from its "Explore all" card. */
     onExploreSection: ((ResolvedSection) -> Unit)? = null,
     onOpenSettings: () -> Unit = {},
@@ -84,6 +82,7 @@ fun TvHomeScreen(
     detailReturnCardFocusRequester: FocusRequester? = null,
     firstRowFocusRequester: FocusRequester? = null,
     firstRowContainerFocusRequester: FocusRequester? = null,
+    onRowsFocusChanged: (Boolean) -> Unit = {},
     shouldRefreshOnResume: () -> Boolean = { true },
     onContentUpFallbackChanged: ((((Boolean) -> Boolean)?) -> Unit)? = null,
     /** Opens a card of a row of collections. */
@@ -147,8 +146,6 @@ fun TvHomeScreen(
             onItemClick = onItemClick,
             onItemDetailSelection = onItemDetailSelection,
             onPlayItem = onPlayItem,
-            onSeeAll = onSeeAll,
-            onOpenForYou = onOpenForYou,
             onExploreSection = onExploreSection,
             onInitialContentFocus = onInitialContentFocus,
             focusRequest = focusRequest,
@@ -156,6 +153,7 @@ fun TvHomeScreen(
             detailReturnCardFocusRequester = detailReturnCardFocusRequester,
             firstRowFocusRequester = firstRowFocusRequester,
             firstRowContainerFocusRequester = firstRowContainerFocusRequester,
+            onRowsFocusChanged = onRowsFocusChanged,
             onContentUpFallbackChanged = onContentUpFallbackChanged,
             onCollectionClick = onCollectionClick,
             onSetWatched = viewModel::setWatched,
@@ -241,8 +239,6 @@ private fun TvHomeContent(
     onItemClick: (contentId: String, libraryId: Int?) -> Unit,
     onItemDetailSelection: (String, Int?, String?, Int?) -> Unit,
     onPlayItem: (contentId: String, type: String?, resumePositionSeconds: Double?, libraryId: Int?) -> Unit,
-    onSeeAll: () -> Unit = {},
-    onOpenForYou: () -> Unit = {},
     onExploreSection: ((ResolvedSection) -> Unit)? = null,
     onInitialContentFocus: () -> Unit,
     focusRequest: Int,
@@ -250,6 +246,7 @@ private fun TvHomeContent(
     detailReturnCardFocusRequester: FocusRequester?,
     firstRowFocusRequester: FocusRequester?,
     firstRowContainerFocusRequester: FocusRequester?,
+    onRowsFocusChanged: (Boolean) -> Unit,
     onContentUpFallbackChanged: ((((Boolean) -> Boolean)?) -> Unit)?,
     onCollectionClick: ((SectionCollectionCard) -> Unit)? = null,
     onSetWatched: (String, Boolean) -> Unit = { _, _ -> },
@@ -274,13 +271,11 @@ private fun TvHomeContent(
         detailReturnCardFocusRequester = detailReturnCardFocusRequester,
         firstRowFocusRequester = firstRowFocusRequester,
         firstRowContainerRequester = firstRowContainerFocusRequester,
+        onRowsFocusChanged = onRowsFocusChanged,
         onInitialContentFocus = onInitialContentFocus,
         onContentUpFallbackChanged = onContentUpFallbackChanged,
         iconForSection = { section ->
             if (section.isTvProgressRow()) Icons.Filled.PlayCircle else null
-        },
-        onSeeAllClickForSection = { section ->
-            if (section.isForYouRow()) onOpenForYou else null
         },
         onExploreAllForSection = onExploreSection,
         showProgressForSection = { section ->
@@ -391,13 +386,4 @@ internal fun SectionItem.tvContinueWatchingPrefetchTarget(): TvSkylineDetailPref
         seasonNumber = navigation.seasonNumber,
         episodeContentId = navigation.episodeContentId,
     )
-}
-
-private fun ResolvedSection.isForYouRow(): Boolean {
-    val type = sectionType.lowercase()
-    return type == "for_you" ||
-        type == "foryou" ||
-        type == "recommendations" ||
-        title.equals("for you", ignoreCase = true) ||
-        title.equals("recommended for you", ignoreCase = true)
 }

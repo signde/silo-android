@@ -13,7 +13,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
-import org.siloserver.silo.android.ui.theme.SiloAccent
 import org.siloserver.silo.common.R as CommonR
 import org.siloserver.silo.model.catalog.NotInterested
 import org.siloserver.silo.repository.MembershipActions
@@ -26,15 +25,22 @@ internal fun NotInterestedActionRow(
     type: String,
     isNotInterested: Boolean?,
     onDismiss: () -> Unit,
+    preloaded: Boolean = false,
 ) {
     if (isNotInterested == null || !NotInterested.canMark(type) || contentId.isBlank()) return
     val controller: NotInterestedActions = koinInject()
     val menuGeneration = remember(controller, contentId) { controller.generation.value }
     val generation by controller.generation.collectAsState()
     if (menuGeneration != generation) return
-    LaunchedEffect(controller, menuGeneration) { controller.checkAvailability(menuGeneration) }
-    val availableFor by controller.availableGeneration.collectAsState()
-    if (availableFor != menuGeneration) return
+    if (preloaded) {
+        // Detail checks while the page loads. A late answer belongs to the next opening.
+        val availableAtOpen = remember(controller, contentId) { controller.availableGeneration.value }
+        if (availableAtOpen != menuGeneration) return
+    } else {
+        LaunchedEffect(controller, menuGeneration) { controller.checkAvailability(menuGeneration) }
+        val availableFor by controller.availableGeneration.collectAsState()
+        if (availableFor != menuGeneration) return
+    }
 
     // The screen outlives the popup. MembershipNoticeHost handles unconfirmed writes.
     val scope = LocalLifecycleOwner.current.lifecycleScope
@@ -45,7 +51,6 @@ internal fun NotInterestedActionRow(
             if (isNotInterested) CommonR.string.cardMenu_showInRecommendations else CommonR.string.cardMenu_notInterested,
         ),
         icon = if (isNotInterested) Icons.Outlined.ThumbUp else Icons.Outlined.ThumbDown,
-        accent = if (isNotInterested) SiloAccent.Mint else SiloAccent.Amber,
         enabled = actions[key]?.busy != true,
         onClick = {
             scope.launch { controller.set(menuGeneration, contentId, !isNotInterested) }

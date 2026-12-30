@@ -2,7 +2,12 @@
 
 ![Felo launcher banner](androidTvApp/src/androidMain/res/drawable/tv_banner.png)
 
-Felo is an unofficial fork of [Silo Android TV v1.2.0-beta.34](https://github.com/Silo-Server/silo-android/releases/tag/v1.2.0-beta.34) for the rooted Fire TV Cube (3rd gen, Gazelle) and onn 4K Pro (jarvis2). It plays the original Dolby Vision Profile 7 FEL stream and supports HDMI audio passthrough.
+Felo is an unofficial fork of [Silo Android TV v1.2.0-beta.36](https://github.com/Silo-Server/silo-android/releases/tag/v1.2.0-beta.36) for the rooted Fire TV Cube (3rd gen, Gazelle) and onn 4K Pro (jarvis2). It plays the original Dolby Vision Profile 7 FEL stream and supports HDMI audio passthrough.
+
+## What’s new in v1.2.0-beta.36-fel.1
+
+- Updates the TV client to Silo Android v1.2.0-beta.36.
+- Adds in-app updates from Felo’s GitHub releases.
 
 ## What’s new in v0.3.0
 
@@ -19,7 +24,7 @@ Felo is an unofficial fork of [Silo Android TV v1.2.0-beta.34](https://github.co
 
 ## Install and play
 
-1. Download the signed `armeabi-v7a` APK from [Felo releases](https://github.com/signde/silo-android/releases). Sideload it using adbLink or run `adb install -r Felo-v0.3.0-armeabi-v7a.apk` from the download folder with the player connected.
+1. Download the signed `armeabi-v7a` APK from [Felo releases](https://github.com/signde/silo-android/releases). Sideload it using adbLink or run `adb install -r Felo-v1.2.0-beta.36-fel.1-armeabi-v7a.apk` from the download folder with the player connected.
 2. Open **Felo**, enter your Silo Server address, and follow the pairing instructions on the TV. Felo installs alongside the official client and keeps its own settings.
 3. Open a Profile 7 FEL title, select the audio track you want, and start playback. To check audio passthrough, look at the input format on the receiver or soundbar.
 
@@ -52,7 +57,7 @@ For compatible Profile 7 playback, Felo requests the original stream from Silo S
 
 In earlier Felo tests on both devices, *Colored Oils* and *Alien: Romulus* Direct Played with native FEL and 48 kHz TrueHD over HDMI. On the onn we also verified the lighter lettering in the red FEL diagnostic.
 
-On Cube 3 with Direct HD Audio Passthrough enabled, *M3GAN 2.0 Unrated* played through the joins at 2:39 and 3:22 without a cut. Dialogue stayed in sync after seeking. *Red Dawn* played with steady DTS-HD Master Audio. We haven’t repeated these tests on the onn with the beta.34 client.
+On Cube 3 with Direct HD Audio Passthrough enabled, *M3GAN 2.0 Unrated* played through the joins at 2:39 and 3:22 without a cut. Dialogue stayed in sync after seeking. *Red Dawn* played with steady DTS-HD Master Audio. We haven’t repeated these tests on the onn with the beta.36 client.
 
 **Experimental. Use at your own risk. If it breaks, you get to keep both pieces.**
 
@@ -64,8 +69,8 @@ The Silo team maintains the [original client](https://github.com/Silo-Server/sil
 
 Use JDK 21 and run `./gradlew :androidTvApp:assembleRelease` from a full Git checkout with the fork’s release tags. The native playback libraries are bundled. To rebuild them, see [the native build script](scripts/build-firetv-fel.sh).
 
-Starting with the next release after v0.3.0, Felo uses the upstream Silo version followed by `-fel.N`. For example, the first release on this base is `v1.2.0-beta.34-fel.1`. Tag the release commit with `v` followed by the APK version name. The next release on the same base gets `-fel.2`. Rebuilding a clean tagged commit keeps its version.
+Felo uses the upstream Silo version followed by `-fel.N`. For example, the first release on this base is `v1.2.0-beta.36-fel.1`. Tag the release commit with `v` followed by the APK version name. The next release on the same base gets `-fel.2`. Rebuilding a clean tagged commit keeps its version.
 
-For GitHub updates, publish the signed TV APK as `Felo-<tag>-<abi>.apk`, for example `Felo-v1.2.0-beta.34-fel.1-armeabi-v7a.apk`. Felo checks GitHub’s SHA-256 digest, the package name, the signing certificate, the version name and the Android version code. Debug builds skip the updater.
+For GitHub updates, publish the signed TV APK as `Felo-<tag>-<abi>.apk`, for example `Felo-v1.2.0-beta.36-fel.1-armeabi-v7a.apk`. Felo checks GitHub’s SHA-256 digest, the package name, the signing certificate, the version name and the Android version code. Debug builds skip the updater.
 
 When updating Silo, set `feloBase` in [the TV build](androidTvApp/build.gradle.kts) to the new upstream version without the leading `v`. The suffix starts over at `-fel.1` and Android’s version code continues increasing.

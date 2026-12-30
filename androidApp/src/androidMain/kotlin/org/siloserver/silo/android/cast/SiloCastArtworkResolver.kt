@@ -1,5 +1,6 @@
 package org.siloserver.silo.android.cast
 
+import org.siloserver.silo.common.i18n.UiText
 import org.siloserver.silo.model.catalog.ArtworkRef
 import org.siloserver.silo.model.catalog.EpisodeCodeStyle
 import org.siloserver.silo.model.catalog.EpisodeLabel
@@ -19,15 +20,23 @@ data class SiloCastArtwork(
     /** The item's display title (see [castDisplayTitle]), for one the TV has not reported yet. */
     val title: String? = null,
     val isEpisode: Boolean = false,
+    /** False when an episode has no series or season poster, so [posterUrl] can only be its 16:9 still. */
+    val hasPortraitPoster: Boolean = false,
+    /** The series or movie on its own line. An episode has its own code and title below it. */
+    val heading: String? = null,
+    val episodeCode: UiText? = null,
+    val episodeTitle: String? = null,
+    /** Seconds by file ID. */
+    val durations: Map<String, Double> = emptyMap(),
 ) {
     // Keep the wide placeholder when the profile hides the only episode still.
-    val wideForeground: Boolean get() = isEpisode || (posterUrl == null && backdropUrl != null)
+    val wideForeground: Boolean get() = !hasPortraitPoster && (isEpisode || backdropUrl != null)
 }
 
 private fun artworkRef(url: String?, thumbhash: String?): ArtworkRef? =
     url?.trim()?.takeIf { it.isNotEmpty() }?.let { ArtworkRef(it, thumbhash) }
 
-/** Resolve the mini card poster and the full remote's wide artwork independently. */
+/** Resolve the poster for the mini card and full remote, and the wide artwork behind the remote. */
 internal suspend fun resolveCastArtwork(
     repository: CatalogRepository,
     contentId: String,
@@ -51,7 +60,8 @@ internal suspend fun resolveCastArtwork(
     } else null
     if (!repository.isWatchAuthorityCurrent(owner)) return SiloCastArtwork()
 
-    val poster = seriesPoster ?: series?.let { artworkRef(it.posterUrl, it.posterThumbhash) } ?: itemPoster
+    val parentPoster = seriesPoster ?: series?.let { artworkRef(it.posterUrl, it.posterThumbhash) }
+    val poster = parentPoster ?: itemPoster
     val backdrop = preferredBackdrop ?: series?.let { artworkRef(it.backdropUrl, it.backdropThumbhash) }
         ?: itemBackdrop ?: itemPoster?.takeIf { episode }
     return SiloCastArtwork(
@@ -61,6 +71,12 @@ internal suspend fun resolveCastArtwork(
         backdropThumbhash = backdrop?.thumbhash,
         title = castDisplayTitle(detail),
         isEpisode = episode,
+        hasPortraitPoster = parentPoster != null ||
+            (itemPoster != null && (!episode || detail.posterIsEpisodeStill == false)),
+        heading = (detail.seriesTitle?.takeIf { episode && it.isNotBlank() } ?: detail.title).takeIf { it.isNotBlank() },
+        episodeCode = if (episode) detail.episodeCode() else null,
+        episodeTitle = detail.title.takeIf { episode && it.isNotBlank() },
+        durations = detail.versions.filter { it.duration > 0 }.associate { it.fileId.toString() to it.duration },
     )
 }
 
@@ -81,6 +97,12 @@ internal fun castDisplayTitle(detail: ItemDetail): String? {
         listOfNotNull(season?.let { "S$it" }, episode?.let { "E$it" })
     }
     return (listOf(series) + code).joinToString(" · ")
+}
+
+private fun ItemDetail.episodeCode(): UiText? {
+    val season = seasonNumber ?: return null
+    val episode = episodeNumber ?: return null
+    return EpisodeLabel.text(season, episode, episodeLabels, airDate, EpisodeCodeStyle.Spaced)
 }
 
 private suspend fun CatalogRepository.detailOrNull(contentId: String): ItemDetail? =

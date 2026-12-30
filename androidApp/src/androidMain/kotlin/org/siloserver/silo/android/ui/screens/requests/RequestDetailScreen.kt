@@ -1,5 +1,7 @@
 package org.siloserver.silo.android.ui.screens.requests
 
+import dev.chrisbanes.haze.rememberHazeState
+import dev.chrisbanes.haze.hazeSource
 import android.os.Build
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.Crossfade
@@ -128,13 +130,19 @@ fun RequestDetailScreen(
         seenAccepted = accepted
     }
 
-    Box(modifier = Modifier.fillMaxSize().background(SiloBackground)) {
+    val chromeGlass = rememberHazeState()
+    Box(Modifier.fillMaxSize()) {
         val branch = when {
             state.detail != null -> "detail"
             state.error != null -> "error"
             else -> "loading"
         }
-        Crossfade(targetState = branch, animationSpec = tween(180), label = "requestDetailBranch") { current ->
+        Crossfade(
+            targetState = branch,
+            modifier = Modifier.fillMaxSize().hazeSource(chromeGlass).background(SiloBackground),
+            animationSpec = tween(180),
+            label = "requestDetailBranch",
+        ) { current ->
             when (current) {
                 "detail" -> state.detail?.let { detail ->
                     RequestDetailContent(
@@ -157,7 +165,7 @@ fun RequestDetailScreen(
                 else -> DetailLoadingSkeleton()
             }
         }
-        DetailTopChrome(title = state.detail?.title.orEmpty(), scroll = scroll, onBackClick = onBackClick)
+        DetailTopChrome(glass = chromeGlass, title = state.detail?.title.orEmpty(), scroll = scroll, onBackClick = onBackClick)
     }
 }
 
@@ -409,7 +417,7 @@ private fun StepRow(step: RequestStep, progress: RequestProgress, record: MediaR
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Text(
-                text = stepTitle(step, isCurrent, progress).text(),
+                text = progress.stepTitle(step).text(),
                 fontSize = 15.sp,
                 fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium,
                 color = if (isDone || isCurrent) SiloOnSurface else SiloOnSurface.copy(alpha = 0.45f),
@@ -433,15 +441,6 @@ private fun StepMarker(isDone: Boolean, isCurrent: Boolean, tint: Color) {
             contentAlignment = Alignment.Center,
         ) { Box(modifier = Modifier.size(9.dp).background(tint, CircleShape)) }
         else -> Box(modifier = Modifier.size(22.dp).border(2.dp, Color.White.copy(alpha = 0.18f), CircleShape))
-    }
-}
-
-/** The current step reads as what's happening now: "Declined" instead of "Approved", "Queued" instead of "Downloading". */
-private fun stepTitle(step: RequestStep, isCurrent: Boolean, progress: RequestProgress): UiText {
-    if (!isCurrent) return step.text
-    return when (progress.display) {
-        is RequestDisplayState.NeedsAttention, RequestDisplayState.OnTheWay -> progress.shortText
-        else -> step.text
     }
 }
 
